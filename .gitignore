@@ -1,0 +1,6 @@
+build/
+.cache/
+__pycache__/
+.env
+.DS_Store
+compile_commands.json
