@@ -41,7 +41,7 @@ final class SettingsModel: ObservableObject {
             accountID = credentials.accountID
             token = credentials.token
             snapshot = SharedStore.cachedSnapshot(for: credentials)
-            WidgetCenter.shared.reloadTimelines(ofKind: StatsSettings.widgetKind)
+            WidgetCenter.shared.reloadAllTimelines()
             await refresh()
         } catch {
             message = error.localizedDescription
@@ -53,7 +53,7 @@ final class SettingsModel: ObservableObject {
         isRefreshing = true
         defer {
             isRefreshing = false
-            WidgetCenter.shared.reloadTimelines(ofKind: StatsSettings.widgetKind)
+            WidgetCenter.shared.reloadAllTimelines()
         }
         do {
             let credentials = try SharedStore.credentials()
@@ -106,9 +106,12 @@ struct SettingsView: View {
             }
             Text(model.message).font(.callout).textSelection(.enabled)
             Divider()
-            HStack(spacing: 16) {
+            HStack(alignment: .top, spacing: 16) {
                 preview(.small, width: PreviewDimensions.smallWidth)
-                preview(.medium, width: PreviewDimensions.mediumWidth)
+                VStack(spacing: 12) {
+                    preview(.mediumCountries, width: PreviewDimensions.mediumWidth)
+                    preview(.mediumPages, width: PreviewDimensions.mediumWidth)
+                }
             }
             Text(model.snapshot == nil ? "Sample data shown above. Refresh successfully to show your visits." : "Your latest visits are shown above.")
                 .font(.caption).foregroundStyle(.secondary)

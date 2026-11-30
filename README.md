@@ -1,6 +1,6 @@
 # Web Stats for macOS
 
-Web Stats is a native macOS app and desktop widget for checking your Cloudflare Web Analytics visits at a glance. The small widget shows a visit total and daily chart; the medium widget also lists the five busiest countries.
+Web Stats is a native macOS app and desktop widget for checking your Cloudflare Web Analytics visits at a glance. The small widget shows a visit total and daily chart. The medium widgets add a list of the five busiest countries or pages.
 
 ![Small and medium widget layouts in light and dark appearance](widget-preview.png)
 
@@ -25,7 +25,7 @@ open /Applications/WebStats.app
 
 1. Enter your **Account ID**, **API token**, and optional **Hostname** in the app.
 2. Choose **Save and refresh** and check that your visits appear.
-3. Open **Edit Widgets** on your desktop, find **Web Stats**, and add the small or medium widget.
+3. Open **Edit Widgets** on your desktop and find **Web Stats**. Add the small widget, the medium countries widget, or the medium **Web Stats: Top Pages** widget.
 
 Leave Hostname empty to show all sites in the account. To filter one site, enter its exact hostname, such as `greg76.github.io` or `www.example.com`, without a scheme or path.
 
@@ -45,6 +45,7 @@ The app reads [**Cloudflare Web Analytics**](https://developers.cloudflare.com/w
 - **Total:** visits over the rolling previous 168 hours.
 - **Chart:** daily visits grouped by UTC calendar day, including today's partial count. Its calendar-day range differs from the rolling total.
 - **Countries:** the five busiest countries during the same rolling 168 hours, shown in the medium widget.
+- **Pages:** the five pages with the most visits during the same rolling 168 hours. When Hostname is empty, the list includes the hostname so that matching paths on different sites are distinguishable.
 
 The app refreshes when opened. The widget requests updates about every 30 minutes, but macOS controls the actual schedule. Changes may not appear immediately.
 

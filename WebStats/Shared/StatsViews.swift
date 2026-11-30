@@ -3,7 +3,8 @@ import SwiftUI
 
 enum CardLayout {
     case small
-    case medium
+    case mediumCountries
+    case mediumPages
 }
 
 enum CardState {
@@ -22,10 +23,20 @@ struct StatsCard: View {
             HStack(spacing: 18) {
                 VisitsSummary(snapshot: snapshot, state: state)
                     .frame(maxWidth: .infinity)
-                if layout == .medium {
+                switch layout {
+                case .small:
+                    EmptyView()
+                case .mediumCountries:
                     Divider()
-                    CountriesList(countries: snapshot.countries)
-                        .frame(maxWidth: .infinity)
+                    VisitsList(title: "Top countries", rows: snapshot.countries.prefix(StatsSettings.topCountries),
+                               label: { $0.displayName }, visits: \.visits, truncation: .tail)
+                case .mediumPages:
+                    Divider()
+                    VisitsList(title: "Top pages", rows: snapshot.pages?.prefix(StatsSettings.topPages),
+                               label: { page in
+                                   let path = page.path.isEmpty ? "/" : page.path
+                                   return snapshot.hostname.isEmpty ? page.hostname + path : path
+                               }, visits: \.visits, truncation: .middle)
                 }
             }
         } else {
@@ -109,34 +120,40 @@ struct DailyVisitsChart: View {
     }
 }
 
-private struct CountriesList: View {
-    let countries: [CountryVisits]
+private struct VisitsList<Row: Identifiable>: View {
+    let title: String
+    let rows: ArraySlice<Row>?
+    let label: (Row) -> String
+    let visits: KeyPath<Row, Int>
+    let truncation: Text.TruncationMode
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Top countries")
+            Text(title)
                 .font(.caption)
                 .fontWeight(.semibold)
-            if countries.isEmpty {
-                Text("No visits yet")
+            if let rows, !rows.isEmpty {
+                ForEach(rows) { row in
+                    HStack(spacing: 6) {
+                        Text(label(row))
+                            .lineLimit(1)
+                            .truncationMode(truncation)
+                        Spacer(minLength: 0)
+                        Text(row[keyPath: visits], format: .number)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .layoutPriority(1)
+                    }
+                    .font(.system(size: 11))
+                    .accessibilityElement(children: .combine)
+                }
+            } else {
+                Text(rows == nil ? "Waiting for page data" : "No visits yet")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            ForEach(countries.prefix(StatsSettings.topCountries)) { country in
-                HStack(spacing: 6) {
-                    Text(country.displayName)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                    Spacer(minLength: 0)
-                    Text(country.visits, format: .number)
-                        .monospacedDigit()
-                        .foregroundStyle(.secondary)
-                }
-                .font(.system(size: 11))
-                .accessibilityElement(children: .combine)
-            }
             Spacer(minLength: 0)
         }
-        .frame(maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

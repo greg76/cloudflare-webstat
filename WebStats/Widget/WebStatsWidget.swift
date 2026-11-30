@@ -11,6 +11,8 @@ struct StatsEntry: TimelineEntry {
 }
 
 struct StatsProvider: TimelineProvider {
+    var requiresPages = false
+
     func placeholder(in context: Context) -> StatsEntry {
         StatsEntry(date: Date(), snapshot: .sample, state: .current)
     }
@@ -49,8 +51,9 @@ struct StatsProvider: TimelineProvider {
 
     private func refresh(_ credentials: Credentials) async -> StatsEntry {
         let cached = SharedStore.cachedSnapshot(for: credentials)
-        // Reuse a result just fetched by the settings app or the other widget size.
-        if let cached, Date().timeIntervalSince(cached.fetchedAt) < StatsSettings.refreshInterval {
+        // Reuse a recent snapshot if it includes the data this widget needs.
+        if let cached, (!requiresPages || cached.pages != nil),
+           Date().timeIntervalSince(cached.fetchedAt) < StatsSettings.refreshInterval {
             widgetLogger.notice("Using recent cached statistics")
             return StatsEntry(date: Date(), snapshot: cached, state: .current)
         }
@@ -69,21 +72,40 @@ struct StatsProvider: TimelineProvider {
 struct WidgetCard: View {
     @Environment(\.widgetFamily) private var family
     let entry: StatsEntry
+    let mediumLayout: CardLayout
 
     var body: some View {
-        StatsCard(snapshot: entry.snapshot, layout: family == .systemMedium ? .medium : .small, state: entry.state)
+        StatsCard(snapshot: entry.snapshot, layout: family == .systemMedium ? mediumLayout : .small, state: entry.state)
             .containerBackground(.background, for: .widget)
     }
 }
 
 @main
+struct WebStatsWidgetBundle: WidgetBundle {
+    var body: some Widget {
+        WebStatsWidget()
+        TopPagesWidget()
+    }
+}
+
 struct WebStatsWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: StatsSettings.widgetKind, provider: StatsProvider()) { entry in
-            WidgetCard(entry: entry)
+            WidgetCard(entry: entry, mediumLayout: .mediumCountries)
         }
         .configurationDisplayName("Web Stats")
         .description("Visits over the last seven days, daily trends, and your top countries.")
         .supportedFamilies([.systemSmall, .systemMedium])
+    }
+}
+
+struct TopPagesWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: StatsSettings.pagesWidgetKind, provider: StatsProvider(requiresPages: true)) { entry in
+            WidgetCard(entry: entry, mediumLayout: .mediumPages)
+        }
+        .configurationDisplayName("Web Stats: Top Pages")
+        .description("Visits over the last seven days, daily trends, and your five most visited pages.")
+        .supportedFamilies([.systemMedium])
     }
 }

@@ -4,9 +4,11 @@ enum StatsSettings {
     static let days = 7
     static let rollingHours = days * 24
     static let topCountries = 5
+    static let topPages = 5
     static let refreshInterval: TimeInterval = 30 * 60
     static let requestTimeout: TimeInterval = 30
     static let widgetKind = "WebStatsVisits"
+    static let pagesWidgetKind = "WebStatsTopPages"
     static let sampleHostname = "greg76.github.io"
 }
 
@@ -52,6 +54,13 @@ struct CountryVisits: Codable, Identifiable, Sendable {
     }
 }
 
+struct PageVisits: Codable, Identifiable, Sendable {
+    let hostname: String
+    let path: String
+    let visits: Int
+    var id: String { hostname + path }
+}
+
 struct StatsSnapshot: Codable, Sendable {
     let hostname: String
     let accountID: String
@@ -59,6 +68,8 @@ struct StatsSnapshot: Codable, Sendable {
     let totalVisits: Int
     let daily: [DailyVisits]
     let countries: [CountryVisits]
+    // Older snapshots have no page breakdown until the next refresh.
+    let pages: [PageVisits]?
 
     func matches(_ credentials: Credentials) -> Bool {
         hostname == credentials.hostname && accountID == credentials.accountID
@@ -83,6 +94,13 @@ struct StatsSnapshot: Codable, Sendable {
                 CountryVisits(country: "DE", visits: 42),
                 CountryVisits(country: "FR", visits: 29),
                 CountryVisits(country: "GB", visits: 14)
+            ],
+            pages: [
+                PageVisits(hostname: StatsSettings.sampleHostname, path: "/", visits: 76),
+                PageVisits(hostname: StatsSettings.sampleHostname, path: "/blog/", visits: 48),
+                PageVisits(hostname: StatsSettings.sampleHostname, path: "/projects/", visits: 36),
+                PageVisits(hostname: StatsSettings.sampleHostname, path: "/about/", visits: 21),
+                PageVisits(hostname: StatsSettings.sampleHostname, path: "/contact/", visits: 12)
             ]
         )
     }()

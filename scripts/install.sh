@@ -8,7 +8,6 @@ fi
 
 source_app=$1
 install_dir=$2
-destination="$install_dir/WebStats.app"
 
 if [ ! -d "$source_app/Contents" ]; then
     echo "App bundle not found: $source_app" >&2
@@ -16,6 +15,8 @@ if [ ! -d "$source_app/Contents" ]; then
 fi
 
 mkdir -p "$install_dir"
+install_dir=$(cd "$install_dir" && pwd -P)
+destination="$install_dir/WebStats.app"
 staging=$(mktemp -d "$install_dir/.WebStats-install.XXXXXX")
 backup="$staging/previous.app"
 
@@ -42,4 +43,13 @@ if ! mv "$staging/WebStats.app" "$destination"; then
     exit 1
 fi
 rm -rf "$backup"
+
+# WidgetKit can keep the previous extension running after the bundle is replaced.
+widget_executable="$destination/Contents/PlugIns/WebStatsWidget.appex/Contents/MacOS/WebStatsWidget"
+/bin/ps -ww -x -o pid= -o comm= | WEBSTATS_WIDGET_EXECUTABLE="$widget_executable" /usr/bin/awk '
+    { pid = $1; sub(/^[[:space:]]*[0-9]+[[:space:]]+/, "") }
+    $0 == ENVIRON["WEBSTATS_WIDGET_EXECUTABLE"] { print pid }
+' | while IFS= read -r pid; do
+    kill -TERM "$pid" 2>/dev/null || :
+done
 echo "Installed: $destination"
